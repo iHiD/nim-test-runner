@@ -1,5 +1,7 @@
 *
 !bin/install_nim.sh
 !bin/run.sh
+!bin/build-program.sh
+!bin/run-program.sh
 !src/runner.nim
 !src/unittest_json.nim
