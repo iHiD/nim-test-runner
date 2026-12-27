@@ -19,10 +19,23 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "$1" || exit 1
 
-exec nim c --cc:tcc --threads:off --skipUserCfg:on --verbosity:0 --hints:off \
-    --nimcache:nimcache --out:program main.nim
+compiler_output=$(mktemp)
+nim c --cc:tcc --threads:off --skipUserCfg:on --verbosity:0 --hints:off \
+    --nimcache:nimcache --out:program main.nim 2> "${compiler_output}"
+exit_code=$?
+cat "${compiler_output}" >&2
+
+if [ "${exit_code}" -ne 0 ] && [ -n "${INTEROP_CALLS:-}" ]; then
+    # Nim names each file by its full path, which the caller doesn't need.
+    sed "s|$(pwd -P)/||g" "${compiler_output}" |
+        awk -v mode=compile -f "${runner_dir}/bin/program_errors.awk" > "${INTEROP_CALLS}"
+fi
+rm "${compiler_output}"
+exit "${exit_code}"

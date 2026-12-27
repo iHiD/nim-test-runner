@@ -1,0 +1,4 @@
+proc walk() =
+  jump()
+
+walk()

@@ -15,12 +15,21 @@ exit_code=0
 work_dir=$(mktemp -d)
 
 # Copies a program's folder to a place the build can write to, and builds it.
+# Every event the build sends is recorded in build-events.
 # $1: program folder
 build_program() {
     rm -rf "${work_dir}/program"
     cp -r "$1" "${work_dir}/program"
-    bin/build-program.sh "${work_dir}/program" > "${work_dir}/build-output" 2>&1
+    if [ -p "${work_dir}/build-calls" ]; then rm "${work_dir}/build-calls"; fi
+    mkfifo "${work_dir}/build-calls"
+    cat "${work_dir}/build-calls" > "${work_dir}/build-events" &
+    reader=$!
+    # The build opens the pipe more than once, so this end stays open until it has finished, as the caller's does.
+    exec 7> "${work_dir}/build-calls"
+    INTEROP_CALLS="${work_dir}/build-calls" bin/build-program.sh "${work_dir}/program" > "${work_dir}/build-output" 2>&1
     build_exit_code=$?
+    exec 7>&-
+    wait "${reader}"
 }
 
 # Runs the built program, records each line it sends, and answers each one with the given reply.
@@ -76,12 +85,12 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout,program_started 0,move 3,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 3,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout,program_started 0,move 3,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 3,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
@@ -100,6 +109,18 @@ grep -q "Run bin/build-program.sh first" "${work_dir}/output" || {
     echo "does-not-compile: the output doesn't say that the program wasn't built"
     exit_code=1
 }
+
+echo "compile-error: the build sends an event for the error"
+build_program program-tests/compile-error
+check "compile-error: build exit code" "${build_exit_code}" 1
+diff "${work_dir}/build-events" program-tests/compile-error/expected_events.txt || exit_code=1
+
+echo "exception: the run sends the error and the places in main.nim that were running"
+build_program program-tests/exception
+check "exception: build exit code" "${build_exit_code}" 0
+run_program 'ok'
+check "exception: exit code" "${program_exit_code}" 1
+diff "${work_dir}/received" program-tests/exception/expected_calls.txt || exit_code=1
 
 rm -r "${work_dir}"
 exit ${exit_code}
