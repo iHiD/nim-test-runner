@@ -115,7 +115,7 @@ build_program program-tests/line-limit
 run_program 'ok'
 check "line-limit: lines started" "$(grep -c '^@line_started' "${work_dir}/received")" 9999
 check "line-limit: lines stopped" "$(grep '^@lines_stopped' "${work_dir}/received" | tr '\t' ' ')" "@lines_stopped 4"
-check "line-limit: last call" "$(tail -n 1 "${work_dir}/received" | tr '\t' ' ')" "move 6"
+check "line-limit: call" "$(grep '^move' "${work_dir}/received" | tr '\t' ' ')" "move 6"
 check "line-limit: output" "$(cat "${work_dir}/output")" "10000"
 
 echo "does-not-compile: the traced build falls back to the plain build's error"
