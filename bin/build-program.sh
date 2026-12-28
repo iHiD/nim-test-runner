@@ -19,10 +19,14 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "$1" || exit 1
 
+# Every module imports program/worlds_stdout.nim, whose `echo` sends each print in main.nim with its line.
 exec nim c --cc:tcc --threads:off --skipUserCfg:on --verbosity:0 --hints:off \
+    --path:"${runner_dir}/program" --import:worlds_stdout \
     --nimcache:nimcache --out:program main.nim

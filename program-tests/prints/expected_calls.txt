@@ -1,0 +1,9 @@
+@launched	tests.results_per_test	programs.stdout	programs.stdout_per_line
+program_started	0
+@stdout_written	10	steps: 2 @[1, 2]\n
+move	11
+@stdout_written	12	Hello, Nim\n
+@stdout_written	8	in a proc\n
+@stdout_written	14	\n
+@stdout_written	15	a\ttab\n
+@stdout_written	16	@[2, 4, 6]\n
