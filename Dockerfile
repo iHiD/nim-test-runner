@@ -30,6 +30,7 @@ RUN apk add --no-cache \
       tcc-libs-static \
     && ln -s /nim/bin/nim /usr/local/bin/nim
 WORKDIR /opt/test-runner/
+COPY program/ program/
 COPY --from=runner_builder /build/runner bin/
 COPY bin/run.sh bin/build-program.sh bin/run-program.sh bin/
 COPY src/unittest_json.nim src/

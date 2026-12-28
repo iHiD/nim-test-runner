@@ -9,6 +9,7 @@
 # Environment:
 # INTEROP_CALLS: path to the named pipe the program writes its calls to
 # INTEROP_REPLIES: path to the named pipe the program reads the replies from
+# The program also writes each print's event to the calls pipe, on file descriptor 9.
 
 # Output:
 # The program's output, error output and exit code.
@@ -25,7 +26,7 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.stdout_per_line\n' >&9
 fi
 
 cd "$1" || exit 1
