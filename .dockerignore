@@ -6,3 +6,4 @@
 !bin/program_errors.awk
 !src/runner.nim
 !src/unittest_json.nim
+!program

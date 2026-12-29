@@ -9,6 +9,7 @@
 # Environment:
 # INTEROP_CALLS: path to the named pipe the program writes its calls to
 # INTEROP_REPLIES: path to the named pipe the program reads the replies from
+# A traced program also writes its line events to the calls pipe, on file descriptor 9.
 
 # Output:
 # The program's output, error output and exit code.
@@ -25,7 +26,12 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' >&9
+    # bin/build-program.sh leaves .trace in the folder when the traced build compiled.
+    if [ -d "$1/.trace" ]; then
+        printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\tprograms.stdout_per_line\tprograms.executed_lines\n' >&9
+    else
+        printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\tprograms.stdout_per_line\n' >&9
+    fi
 fi
 
 runner_dir=$(cd "$(dirname "$0")/.." && pwd)
@@ -51,8 +57,9 @@ exit_code=$(cat "${exit_code_file}")
 cat "${error_output}" >&2
 
 if [ -n "${exit_code}" ] && [ "${exit_code}" -ne 0 ] && [ -n "${INTEROP_CALLS:-}" ]; then
-    # The traceback names each file by its full path, which the caller doesn't need.
-    sed "s|$(pwd -P)/||g" "${error_output}" | awk -v mode=runtime -f "${runner_dir}/bin/program_errors.awk" >&9
+    # The traceback names each file by its full path, which the caller doesn't need,
+    # and names the traced program's own code by the generated .trace/main.nim.
+    sed -e "s|$(pwd -P)/||g" -e "s|^\.trace/main\.nim(|main.nim(|" "${error_output}" | awk -v mode=runtime -f "${runner_dir}/bin/program_errors.awk" >&9
 fi
 rm "${error_output}" "${exit_code_file}"
 exit "${exit_code:-143}"

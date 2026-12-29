@@ -85,12 +85,12 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 3,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors programs.stdout_per_line programs.executed_lines,program_started 0,@line_started 3,move 3,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 3,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors programs.stdout_per_line programs.executed_lines,program_started 0,@line_started 3,move 3,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
@@ -121,6 +121,39 @@ check "exception: build exit code" "${build_exit_code}" 0
 run_program 'ok'
 check "exception: exit code" "${program_exit_code}" 1
 diff "${work_dir}/received" program-tests/exception/expected_calls.txt || exit_code=1
+
+echo "trace: the program sends each line it runs and each variable it changes"
+build_program program-tests/trace
+check "trace: build exit code" "${build_exit_code}" 0
+check "trace: build output" "$(cat "${work_dir}/build-output")" ""
+run_program 'ok'
+diff "${work_dir}/received" program-tests/trace/expected_calls.txt || exit_code=1
+check "trace: exit code" "${program_exit_code}" 0
+check "trace: output" "$(cat "${work_dir}/output")" "long 4"
+
+echo "line-limit: after 10,000 lines the program stops sending them and carries on"
+build_program program-tests/line-limit
+run_program 'ok'
+check "line-limit: lines started" "$(grep -c '^@line_started' "${work_dir}/received")" 9999
+check "line-limit: lines stopped" "$(grep '^@lines_stopped' "${work_dir}/received" | tr '\t' ' ')" "@lines_stopped 4"
+check "line-limit: call" "$(grep '^move' "${work_dir}/received" | tr '\t' ' ')" "move 6"
+check "line-limit: output" "$(cat "${work_dir}/output")" "10000"
+
+echo "does-not-compile: the traced build falls back to the plain build's error"
+build_program program-tests/does-not-compile
+if [ -e "${work_dir}/program/.trace" ]; then
+    echo "does-not-compile: the build left .trace in the folder"
+    exit_code=1
+fi
+
+echo "prints: each echo is sent with its line, and still reaches stdout"
+build_program program-tests/prints
+check "prints: build exit code" "${build_exit_code}" 0
+check "prints: build output" "$(cat "${work_dir}/build-output")" ""
+run_program 'ok'
+diff "${work_dir}/received" program-tests/prints/expected_calls.txt || exit_code=1
+check "prints: exit code" "${program_exit_code}" 0
+check "prints: output" "$(cat "${work_dir}/output")" "$(printf 'steps: 2 @[1, 2]\nHello, Nim\nin a proc\n\na\ttab\n@[2, 4, 6]\nwritten')"
 
 rm -r "${work_dir}"
 exit ${exit_code}
