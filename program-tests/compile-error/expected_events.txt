@@ -1,2 +1,2 @@
-@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors	programs.stdout_per_line
 @error_raised	compile	2		undeclared identifier: 'jump'	file	main.nim	start_column	3	raw	main.nim(2, 3) Error: undeclared identifier: 'jump'\ncandidates (edit distance, scope distance); see '--spellSuggest': \n (2, 4): 'cmp'
