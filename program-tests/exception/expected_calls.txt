@@ -1,0 +1,7 @@
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+program_started	0
+move	9
+@error_raised	runtime	4	IndexDefect	index 3 not in 0 .. 1	file	main.nim	raw	main.nim(10) main\nmain.nim(7) count\nmain.nim(4) first\n/nim/lib/system/fatal.nim(53) sysFatal\nError: unhandled exception: index 3 not in 0 .. 1 [IndexDefect]
+@error_frame_added	4	main.nim	first
+@error_frame_added	7	main.nim	count
+@error_frame_added	10	main.nim	main

@@ -3,5 +3,6 @@
 !bin/run.sh
 !bin/build-program.sh
 !bin/run-program.sh
+!bin/program_errors.awk
 !src/runner.nim
 !src/unittest_json.nim
