@@ -5,3 +5,4 @@
 !bin/run-program.sh
 !src/runner.nim
 !src/unittest_json.nim
+!program
